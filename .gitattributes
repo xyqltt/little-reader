@@ -5,4 +5,4 @@
 *.m4a binary
 *.mp3 binary
 *.pdf binary
-*.razp binary
+*.razp binaryapp/vendor/** -text
