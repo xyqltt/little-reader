@@ -1,3 +1,4 @@
+# 文本统一 LF；二进制与第三方库按字节保真，禁止换行规范化
 * text=auto eol=lf
 *.png binary
 *.jpg binary
@@ -5,4 +6,5 @@
 *.m4a binary
 *.mp3 binary
 *.pdf binary
-*.razp binaryapp/vendor/** -text
+*.razp binary
+app/vendor/** -text
