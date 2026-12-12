@@ -32,3 +32,6 @@ jobs:
             cp "$f" /tmp/check.mjs
             node --check /tmp/check.mjs && echo "ok  $f"
           done
+
+      - name: scoring unit tests
+        run: node tools/test_scoring.mjs
