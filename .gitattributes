@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.wav binary
+*.m4a binary
+*.mp3 binary
+*.pdf binary
+*.razp binary
