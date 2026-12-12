@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>little-reader demo</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <strong id="title">loading…</strong>
+  <span id="meta"></span>
+</header>
+
+<main id="page" class="page"></main>
+
+<footer class="foot">
+  <button id="play-page" type="button">Read this page</button>
+  <button id="stop" type="button" class="ghost">Stop</button>
+  <span class="pager">
+    <button id="prev" type="button" class="ghost" aria-label="previous page">‹</button>
+    <span id="pageno">1 / 1</span>
+    <button id="next" type="button" class="ghost" aria-label="next page">›</button>
+  </span>
+</footer>
+
+<div id="status" class="status"></div>
+<audio id="clip" preload="auto"></audio>
+
+<script type="module" src="/demo.js"></script>
+</body>
+</html>

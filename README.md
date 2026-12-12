@@ -1,0 +1,56 @@
+# little-reader
+
+**一个能装自己内容的离线分级阅读器。** 整本音频、句子级点读、进度只存本机。
+仓库里只有代码和公开领域（public domain）示例内容，不含任何受版权保护的读物。
+
+## 能干什么
+
+- **整本音频 + 句子级播放**：点一句就播这一句，用 `end` 精确截断，不会读到下一句去。
+- **点读不卡**：进书时把整本音频一次性取回成本地 blob，之后每次点读都是 0 次音频请求（本地实测：1.7 MB 音频，起播 0.2–0.4 s，含解码启动）。
+- **离线包**：一本书 = 一个包（PDF/EPUB + 音频 + 句子表），装在本地，不联网也能读。
+- **包热更**：只覆盖网页层，`version` 递增，校验 `sha256`，旧包可回滚。
+- **进度本地化**：只记书标识和页码，可离线攒着，联网再同步。
+- **跑在 WebView 里**：手机、平板、桌面浏览器都能跑，安卓壳只需一个 WebView + 静态文件服务。
+
+## 快速开始
+
+```bash
+# 1. 生成示例包（需要 Windows SAPI 英文语音；只在 Windows 上跑）
+python tools/make_demo_pack.py
+
+# 2. 解出来起个静态服务
+python tools/serve.py           # http://127.0.0.1:8799
+
+# 3. 打开页面，点任意一句话
+```
+
+生成的 `dist/demo.razp` 就是一个完整的内容包，`dist/site/` 是解包后的站点，可直接用任何静态服务器托管。
+
+## 自带内容包（BYO pack）
+
+本仓库**不提供、不指向、不引导**任何商业读物。示例内容由 `tools/make_demo_pack.py` 用公有领域文本 + 本机语音合成现场生成。
+
+包格式见 [docs/pack-spec.md](docs/pack-spec.md)。一句话版本：
+
+```
+book.razp
+├── www/                  # 可选的网页层覆盖（热更用）
+├── book.json             # 书目与句子表
+├── api/pdf/*.pdf         # 正文（或 api/epub/*.epub）
+└── api/audio/*.wav|m4a   # 整本音频
+```
+
+## 目录
+
+| 路径 | 作用 |
+|---|---|
+| `src/reader-audio.js` | 音频内核：预热、整本本地化、范围播放、终点截断 |
+| `app/` | 示例阅读页（HTML 文本 + 句子高亮 + 点读） |
+| `tools/make_demo_pack.py` | 生成示例包（PDF + 语音 + 句子表 + zip） |
+| `tools/serve.py` | 起静态服务，模拟装好包之后的运行环境 |
+| `docs/pack-spec.md` | 包规范 |
+
+## 许可
+
+代码 MIT，见 [LICENSE](LICENSE)；第三方组件见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+示例文本为作者原创并放弃权利（CC0），示例语音由本机语音合成生成。

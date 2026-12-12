@@ -1,0 +1,19 @@
+# 内容包与打包产物：永远不进仓库
+packs/*
+!packs/.gitkeep
+dist/
+*.razp
+*.m4a
+*.mp3
+*.wav
+api/audio/
+api/pdf/
+api/epub/
+*.pdf
+
+# 本地环境
+__pycache__/
+.venv/
+node_modules/
+.DS_Store
+*.log
