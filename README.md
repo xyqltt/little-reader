@@ -6,6 +6,7 @@
 ## 能干什么
 
 - **整本音频 + 句子级播放**：点一句就播这一句，用 `end` 精确截断，不会读到下一句去。
+- **点页面上任意位置**：包自带归一化行表，手指落在哪句就播哪句（`sentenceAtPoint` 精确命中，偏 3% 内兜到最近一句），单词也能单独取到。
 - **点读不卡**：进书时把整本音频一次性取回成本地 blob，之后每次点读都是 0 次音频请求（本地实测：1.7 MB 音频，起播 0.2–0.4 s，含解码启动）。
 - **离线包**：一本书 = 一个包（PDF/EPUB + 音频 + 句子表），装在本地，不联网也能读。
 - **包热更**：只覆盖网页层，`version` 递增，校验 `sha256`，旧包可回滚。
@@ -21,7 +22,10 @@ python tools/make_demo_pack.py
 # 2. 解出来起个静态服务
 python tools/serve.py           # http://127.0.0.1:8799
 
-# 3. 打开页面，点任意一句话
+# 3. 打开页面，点 PDF 上任意一句话
+
+# 4. 回归检查（headless Edge：命中、截断、请求次数、翻页、流式兜底）
+python tools/smoke_demo.py
 ```
 
 生成的 `dist/demo.razp` 就是一个完整的内容包，`dist/site/` 是解包后的站点，可直接用任何静态服务器托管。
@@ -35,7 +39,7 @@ python tools/serve.py           # http://127.0.0.1:8799
 ```
 book.razp
 ├── www/                  # 可选的网页层覆盖（热更用）
-├── book.json             # 书目与句子表
+├── book.json             # 书目 + 句子表 + 行表（点击命中用）
 ├── api/pdf/*.pdf         # 正文（或 api/epub/*.epub）
 └── api/audio/*.wav|m4a   # 整本音频
 ```
@@ -45,9 +49,11 @@ book.razp
 | 路径 | 作用 |
 |---|---|
 | `src/reader-audio.js` | 音频内核：预热、整本本地化、范围播放、终点截断 |
-| `app/` | 示例阅读页（HTML 文本 + 句子高亮 + 点读） |
+| `src/sentence-geometry.js` | 几何内核：行表→句子框、按点命中、词命中 |
+| `app/` | 示例阅读页：pdf.js 渲染真实页面 + 句子框覆盖层 + 点读高亮 |
 | `tools/make_demo_pack.py` | 生成示例包（PDF + 语音 + 句子表 + zip） |
-| `tools/serve.py` | 起静态服务，模拟装好包之后的运行环境 |
+| `tools/serve.py` | 起静态服务（带 Range），模拟装好包之后的运行环境 |
+| `tools/smoke_demo.py` | 回归：真鼠标点每句、验截断与请求数、翻页、流式兜底 |
 | `docs/pack-spec.md` | 包规范 |
 
 ## 许可

@@ -74,7 +74,7 @@ def build_audio(sentences, out_path):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     clips = []
     for i, text in enumerate(sentences):
-        piece = os.path.join(BUILD, "tts", f"s{i:02d}.wav")
+        piece = os.path.join(DIST, "_tts", f"s{i:02d}.wav")
         os.makedirs(os.path.dirname(piece), exist_ok=True)
         speak(text, piece)
         with wave.open(piece, "rb") as f:
@@ -105,16 +105,40 @@ def build_audio(sentences, out_path):
 
 
 def build_pdf(pages, out_path):
+    """Render the pages and return the line table used for tap hit-testing.
+
+    Lines and per-word boxes come from the PDF itself (PyMuPDF), normalized to
+    0..1 of the page box. Measuring them here instead of in the browser keeps
+    the hit boxes identical on every platform and font fallback.
+    """
     import fitz
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     doc = fitz.open()
+    tables = []
     for number, lines in enumerate(pages, start=1):
         page = doc.new_page(width=612, height=792)
         page.insert_text((72, 90), f"Page {number}", fontsize=12, fontname="helv", color=(0.55, 0.58, 0.55))
         box = fitz.Rect(72, 120, 540, 700)
         page.insert_textbox(box, "\n".join(lines), fontsize=22, fontname="helv", align=0, lineheight=1.6)
+        width, height = page.rect.width, page.rect.height
+        grouped = {}
+        for x0, y0, x1, y1, word, block, line, _ in page.get_text("words"):
+            grouped.setdefault((block, line), []).append((x0, y0, x1, y1, word))
+        table = []
+        for _, words in sorted(grouped.items(), key=lambda kv: (kv[1][0][1], kv[1][0][0])):
+            words.sort(key=lambda w: w[0])
+            table.append({
+                "b": [round(min(w[0] for w in words) / width, 5),
+                      round(min(w[1] for w in words) / height, 5),
+                      round(max(w[2] for w in words) / width, 5),
+                      round(max(w[3] for w in words) / height, 5)],
+                "t": " ".join(w[4] for w in words),
+                "w": [[w[4], round(w[0] / width, 5), round(w[2] / width, 5)] for w in words],
+            })
+        tables.append(table)
     doc.save(out_path)
     doc.close()
+    return tables
 
 
 def copy_app(target):
@@ -126,7 +150,8 @@ def copy_app(target):
             shutil.copytree(src, dst, dirs_exist_ok=True)
         else:
             shutil.copy2(src, dst)
-    shutil.copy2(os.path.join(ROOT, "src", "reader-audio.js"), os.path.join(target, "reader-audio.js"))
+    for name in ("reader-audio.js", "sentence-geometry.js"):
+        shutil.copy2(os.path.join(ROOT, "src", name), os.path.join(target, name))
 
 
 def main():
@@ -141,7 +166,7 @@ def main():
     print(f"audio  : {os.path.getsize(wav_path)/1024:.0f} KB, {duration:.1f}s")
 
     pdf_path = os.path.join(BUILD, "api", "pdf", "demo-01.pdf")
-    build_pdf(PAGES, pdf_path)
+    line_tables = build_pdf(PAGES, pdf_path)
     print(f"pdf    : {os.path.getsize(pdf_path)/1024:.0f} KB")
 
     # Manifest: one book, sentence table carries page + start/end in seconds.
@@ -157,7 +182,8 @@ def main():
         "title": "Mia and the Red Kite",
         "level": "DEMO",
         "page_count": len(PAGES),
-        "pages": [{"n": i + 1, "sentences": page} for i, page in enumerate(PAGES)],
+        "pdf": "/api/pdf/demo-01.pdf",
+        "pages": [{"n": i + 1, "sentences": page, "lines": line_tables[i]} for i, page in enumerate(PAGES)],
         "audio": {
             "whole_book": {"url": "/api/audio/demo.wav", "duration": round(duration, 3)},
             "sentences": rows,

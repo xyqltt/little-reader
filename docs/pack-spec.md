@@ -33,8 +33,9 @@ demo-pack.razp                 # 其实就是 zip，改个后缀
     "title": "Mia and the Red Kite",
     "level": "DEMO",
     "page_count": 3,
+    "pdf": "/api/pdf/demo-01.pdf",
     "pages": [
-      { "n": 1, "sentences": ["Mia found a red kite in the grass.", "…"] }
+      { "n": 1, "sentences": ["Mia found a red kite in the grass.", "…"], "lines": ["见 §2.1"] }
     ],
     "audio": {
       "whole_book": { "url": "/api/audio/demo.wav", "duration": 39.8 },
@@ -52,7 +53,9 @@ demo-pack.razp                 # 其实就是 zip，改个后缀
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `book.page_count` | 是 | 页数，与 `pages[]` 长度一致 |
+| `book.pdf` | PDF 路线必填 | 正文路径，如 `/api/pdf/demo-01.pdf`；缺省按 `/api/pdf/<book_id>.pdf` 猜 |
 | `book.pages[].sentences` | 是 | 每页的句子文本，顺序即朗读顺序 |
+| `book.pages[].lines` | 否 | 该页的行表（见 §2.1），有它才能点页面上任意位置命中句子 |
 | `audio.whole_book.url` | 是 | 整本音频（**不是**每句一个文件，见 §3） |
 | `audio.whole_book.duration` | 否 | 秒；缺省由客户端从媒体元数据取 |
 | `audio.sentences[].page` | 是 | 1 起 |
@@ -61,6 +64,36 @@ demo-pack.razp                 # 其实就是 zip，改个后缀
 
 **硬约束**：`sentences[]` 的顺序必须与 `pages[].sentences` 的拼接顺序一致；同一页内 `start` 递增。
 `end - start` 建议 ≥ 0.8s，句子间留 0.2–0.4s 静音，客户端会在 `end - 0.28s` 处收尾。
+
+### 2.1 行表：让「点哪儿」变成「播哪句」
+
+PDF 里只有字形，没有句子。要让手指落在第三行也能准确播出第三句，包必须自带一份**行表**：
+每页若干行，每行记一个外接框和它包含的词框，坐标**归一化到 0..1**（相对页面宽高），
+这样同一份数据在手机、平板和桌面浏览器上都能直接乘上画布尺寸使用。
+
+```json
+{
+  "n": 1,
+  "sentences": ["Mia found a red kite in the grass.", "The kite had a long, bright tail."],
+  "lines": [
+    { "t": "Page 1", "b": [0.12, 0.097, 0.18, 0.118], "w": [] },
+    { "t": "Mia found a red kite in the grass.",
+      "b": [0.11765, 0.19433, 0.77093, 0.21275],
+      "w": [["Mia", 0.11765, 0.14706], ["found", 0.15147, 0.19608], ["a", 0.20049, 0.20686]] }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `t` | 这一行在 PDF 里的文字（可用来对句、兜底显示） |
+| `b` | 行外接框 `[x0, y0, x1, y1]`，0..1，页面左上为原点 |
+| `w` | 词级框 `[词, x0, x1]`；纵向沿用的 `b`，够做单词点读与高亮 |
+
+客户端拿 `linesGeometry()` 把这页的行表与句子表对齐（同一页内按顺序把行并成句，再算句子外接框），
+点击时先 `sentenceAtPoint()` 精确命中，偏了就用 `sentenceNear(rows, point, 0.03)` 兜到最近一句，
+再 `engine.play(sentence.start, sentence.end)`。行表由 `tools/make_demo_pack.py` 用 PyMuPDF
+`get_text("words")` 按 `(block, line)` 聚合生成，不需要人工标注。**缺行表时**客户端退化为「按句子顺序列表点读」，仍能读，但点页面上不命中。
 
 ## 3. 为什么是「整本一个音频文件」
 

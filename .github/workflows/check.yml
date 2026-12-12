@@ -1,0 +1,34 @@
+name: check
+on: [push, pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+
+      # 闸门：仓库里只能有代码和公有领域示例，不许出现任何商业读物的痕迹。
+      - name: no commercial content
+        run: |
+          hit=$(grep -rniE 'raz-?kids|scholastic|reading-?a-?z' --exclude-dir=.git . || true)
+          if [ -n "$hit" ]; then echo "$hit"; exit 1; fi
+
+      - name: python compiles
+        run: |
+          python -m compileall -q tools
+          python - <<'PY'
+          import ast, pathlib
+          for p in pathlib.Path('tools').glob('*.py'):
+              ast.parse(p.read_text(encoding='utf-8'))
+          print('tools ok')
+          PY
+
+      - name: js parses
+        run: |
+          node --version
+          # ES modules: parse as .mjs (node --check does not resolve imports)
+          for f in src/*.js app/*.js; do
+            cp "$f" /tmp/check.mjs
+            node --check /tmp/check.mjs && echo "ok  $f"
+          done
