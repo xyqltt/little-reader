@@ -16,6 +16,10 @@
 
 ## 快速开始
 
+依赖：Python 3.10+（`pip install pymupdf requests websocket-client`）、Node 18+（只跑单测）、
+Chromium 内核浏览器（Edge / Chrome，headless 回归用）。示例语音用 Windows SAPI 合成，**生成示例包这一步只在 Windows 上能跑**；
+阅读器本身是纯前端，任何平台都能跑。
+
 ```bash
 # 1. 生成示例包（需要 Windows SAPI 英文语音；只在 Windows 上跑）
 python tools/make_demo_pack.py
@@ -27,6 +31,9 @@ python tools/serve.py           # http://127.0.0.1:8799
 
 # 4. 回归检查（headless Edge：命中、截断、请求次数、翻页、流式兜底）
 python tools/smoke_demo.py
+
+# 5. 计分内核单测
+node tools/test_scoring.mjs
 ```
 
 生成的 `dist/demo.razp` 就是一个完整的内容包，`dist/site/` 是解包后的站点，可直接用任何静态服务器托管。
